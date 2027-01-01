@@ -1,0 +1,1 @@
+package com.android.server.wm; public class ActivityTaskSupervisor { public void removeTask(Task t,boolean kill,boolean recent,String reason){} public void removeTask(Task t,boolean kill,boolean recent,String reason,int uid,int pid,String pkg){} private void cleanUpRemovedTask(Task t,boolean kill,boolean recent){} private void killTaskProcessesIfPossible(Task t){} }

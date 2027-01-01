@@ -1,0 +1,21 @@
+--- /tmp/swipe17/patched/smali_classes2/dev/whalekit/swipekill/HookEntry$1.smali
++++ /tmp/swipe174/patched/smali_classes2/dev/whalekit/swipekill/HookEntry$1.smali
+@@ -49,6 +49,9 @@
+     .param p1, "p"    # Lde/robv/android/xposed/XC_MethodHook$MethodHookParam;
+ 
+     .line 25
++    invoke-virtual {p1}, Lde/robv/android/xposed/XC_MethodHook$MethodHookParam;->hasThrowable()Z
++    move-result v0
++    if-nez v0, :cond_1
+     const-string v0, "pkg"
+ 
+     invoke-virtual {p1, v0}, Lde/robv/android/xposed/XC_MethodHook$MethodHookParam;->getObjectExtra(Ljava/lang/String;)Ljava/lang/Object;
+@@ -160,7 +163,7 @@
+ 
+     move-result-object v3
+ 
+-    const/4 v4, 0x3
++    const/4 v4, 0x1
+ 
+     invoke-static {v4}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
+ 

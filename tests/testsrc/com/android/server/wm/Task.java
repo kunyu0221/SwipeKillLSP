@@ -1,0 +1,1 @@
+package com.android.server.wm; public class Task { public int mTaskId=1; public android.content.ComponentName realActivity; public boolean mKillProcessesOnDestroyed=true; public Task(String p){realActivity=new android.content.ComponentName(p,"Main");} }

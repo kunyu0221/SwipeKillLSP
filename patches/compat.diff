@@ -1,0 +1,94 @@
+--- /tmp/swipe17/ColorOS17Compat.java
++++ /tmp/swipe174/ColorOS17Compat.java
+@@ -9,31 +9,42 @@
+ import java.lang.reflect.Method;
+ import java.util.Collections;
+ import java.util.Map;
++import java.util.WeakHashMap;
++import java.util.concurrent.atomic.AtomicBoolean;
+ 
+ /** Protect whitelisted processes before the OS task-removal cleanup runs. */
+ public final class ColorOS17Compat {
+     private ColorOS17Compat() {}
+-    private static boolean reportedReadFailure;
++    private static final AtomicBoolean reportedReadFailure = new AtomicBoolean();
+     private static final ThreadLocal<Object> removingProtectedTask = new ThreadLocal<>();
++    private static final ThreadLocal<ConfigFrame> activeConfig = new ThreadLocal<>();
++    private static final Map<Object, Boolean> protectedRecents = Collections.synchronizedMap(new WeakHashMap<>());
++    private static final class ConfigFrame {
++        final XSharedPreferences prefs;
++        ConfigFrame(XSharedPreferences prefs) { this.prefs = prefs; }
++    }
+ 
+     public static XSharedPreferences readConfig() {
++        ConfigFrame frame = activeConfig.get();
++        return frame != null ? frame.prefs : loadConfig();
++    }
++
++    private static XSharedPreferences loadConfig() {
+         try {
++            // A fresh XSharedPreferences constructor already loads its snapshot.
+             XSharedPreferences prefs = new XSharedPreferences("dev.whalekit.swipekill", "swipekill");
+-            prefs.reload();
+             Map<String, ?> all = prefs.getAll();
+             // An unreadable file is returned as an empty map by XSharedPreferences.
+             if (!all.containsKey("config_ready") && !all.containsKey("apps") && !all.containsKey("procs")) {
+-                if (!reportedReadFailure) {
+-                    reportedReadFailure = true;
++                if (reportedReadFailure.compareAndSet(false, true)) {
+                     XposedBridge.log("SwipeKill: configuration unavailable; skip module cleanup. Open module settings once.");
+                 }
+                 return null;
+             }
+-            reportedReadFailure = false;
++            reportedReadFailure.set(false);
+             return prefs;
+         } catch (Throwable error) {
+-            if (!reportedReadFailure) {
+-                reportedReadFailure = true;
++            if (reportedReadFailure.compareAndSet(false, true)) {
+                 XposedBridge.log("SwipeKill: configuration read failed: " + error.getClass().getSimpleName());
+             }
+             return null;
+@@ -84,19 +95,30 @@
+                     final boolean removal = name.equals("removeTask");
+                     XposedBridge.hookMethod(method, new XC_MethodHook() {
+                         @Override protected void beforeHookedMethod(MethodHookParam param) {
++                            boolean fromRecents = Boolean.TRUE.equals(param.args[2]);
++                            ConfigFrame previousConfig = activeConfig.get();
++                            boolean ownsConfig = previousConfig == null && fromRecents;
++                            param.setObjectExtra("swipe17.previousConfig", ownsConfig ? Boolean.TRUE : Boolean.FALSE);
++                            if (ownsConfig) activeConfig.set(new ConfigFrame(loadConfig()));
+                             if (removal) param.setObjectExtra("swipe17.previousTask", removingProtectedTask.get());
+                             try {
+-                                if (protectedTask(param.args[0])) {
++                                boolean protect = fromRecents && protectedTask(param.args[0]);
++                                if (protect) {
++                                    protectedRecents.put(param.args[0], Boolean.TRUE);
+                                     param.args[1] = false;
+                                     clearDeferredKill(param.args[0]);
+                                     if (removal) removingProtectedTask.set(param.args[0]);
+-                                } else if (removal) removingProtectedTask.remove();
++                                } else if (removal) {
++                                    protectedRecents.remove(param.args[0]);
++                                    removingProtectedTask.remove();
++                                }
+                             } catch (Throwable error) {
+                                 if (removal) removingProtectedTask.remove();
+                                 XposedBridge.log("SwipeKill: whitelist guard failed: " + error.getClass().getSimpleName());
+                             }
+                         }
+                         @Override protected void afterHookedMethod(MethodHookParam param) {
++                            if (Boolean.TRUE.equals(param.getObjectExtra("swipe17.previousConfig"))) activeConfig.remove();
+                             if (removal) {
+                                 Object previous = param.getObjectExtra("swipe17.previousTask");
+                                 if (previous == null) removingProtectedTask.remove();
+@@ -109,7 +131,7 @@
+                     XposedBridge.hookMethod(method, new XC_MethodHook() {
+                         @Override protected void beforeHookedMethod(MethodHookParam param) {
+                             try {
+-                                if (protectedTask(param.args[0])) {
++                                if (protectedRecents.containsKey(param.args[0]) && protectedTask(param.args[0])) {
+                                     clearDeferredKill(param.args[0]);
+                                     param.setResult(null);
+                                 }
