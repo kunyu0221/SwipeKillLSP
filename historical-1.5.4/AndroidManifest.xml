@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?><manifest xmlns:android="http://schemas.android.com/apk/res/android" android:compileSdkVersion="35" android:compileSdkVersionCodename="15" package="dev.whalekit.swipekill" platformBuildVersionCode="35" platformBuildVersionName="15">
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"/>
+    <application android:allowBackup="false" android:debuggable="true" android:extractNativeLibs="false" android:icon="@drawable/ic_launcher_foreground" android:label="划掉清理" android:roundIcon="@drawable/ic_launcher_foreground" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        <meta-data android:name="xposedmodule" android:value="true"/>
+        <meta-data android:name="xposeddescription" android:value="划掉最近任务时结束目标应用现有进程（非强行停止）"/>
+        <meta-data android:name="xposedminversion" android:value="93"/>
+        <meta-data android:name="xposedsharedprefs" android:value="true"/>
+        <meta-data android:name="xposedscope" android:value="android"/>
+        <activity android:exported="true" android:name="dev.whalekit.swipekill.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
